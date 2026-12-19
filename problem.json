@@ -1,0 +1,31 @@
+{
+  "id": "PC-006703",
+  "title": "Fermi–Dirac realizability in fully relativistic spectral two-moment neutrino transport",
+  "statement": "Consider spectral two-moment neutrino transport in a curved 3+1 spacetime. At each comoving neutrino energy, the evolved zeroth and first angular moments represent a density and flux, and the update needs closures for the second and third angular moments. A tuple of moments is Fermi–Dirac realizable if all of it comes from a single angular occupation f with 0≤f≤1 in the comoving orthonormal frame. Construct a computationally practical closure and time and phase-space discretization for the full relativistic equations such that realizable initial and boundary data give realizable updated moments under stated timestep and collision conditions. Account for the conversion between evolved Eulerian moments and comoving moments, gravitational and velocity terms that couple energy bins, and the limiting cases of full and zero occupation. Demonstrate the preservation property and quantify the closure error in representative transport benchmarks.",
+  "sources": [
+    {
+      "venue": "J. Comput. Phys. 389, 62 (2019)",
+      "year": 2019,
+      "url": "https://arxiv.org/abs/1809.06949",
+      "role": "posed"
+    },
+    {
+      "year": 2020,
+      "url": "https://arxiv.org/abs/2009.09046",
+      "role": "progress"
+    },
+    {
+      "venue": "J. Comput. Phys. 520, 113477 (2025)",
+      "year": 2025,
+      "url": "https://arxiv.org/abs/2309.04429",
+      "role": "restated as open"
+    },
+    {
+      "title": "Core Collapse Supernova Modeling: The Next Ten Years",
+      "venue": "Class. Quantum Grav. (2026)",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.24970",
+      "role": "restated as open"
+    }
+  ]
+}
