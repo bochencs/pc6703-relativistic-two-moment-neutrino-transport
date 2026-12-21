@@ -94,23 +94,34 @@ def main():
     null=v*0
     W=np.array([1+null,null,null,v]).T
     U=np.array([J+v*H,null,null,H+v*K]).T
+    # Default hyperbolic M1-FD (maxent) closure on all 372 radial locations
+    Tm=reconstruct(U,W,closure='maxent')
+    prod_m=np.stack([Tm[i][(slice(None),)+(2,)*i] for i in range(4)],axis=1)
+    # Check weighted moment recovery (m = J+vF, jz = F+vK) relative to J
+    rec_m=np.column_stack((prod_m[:,0]+v*prod_m[:,1],prod_m[:,1]+v*prod_m[:,2]))
+    tgt_m=np.column_stack((U[:,0],U[:,3]))
+    err_m=np.max(np.abs((rec_m-tgt_m)/J[:,None]))
+    assert err_m<5e-13
+    dm=np.abs((prod_m[:,2:]-arr[:,4:])/J[:,None])
+    print('closure maxent max input res/J',err_m,'all means',dm.mean(0),
+          'band means',dm[sel].mean(0),'max',dm.max(0),'worst radii',r[np.argmax(dm,axis=0)])
     results=[]
     for lam in [0,.5,1]:
         with localcontext() as cx:
             cx.prec=60
             ref=np.array([axial(row[1:],D(str(lam))) for row in arr])
-        T=reconstruct(U,W,dilute=lam)
+        T=reconstruct(U,W,dilute=lam,closure='affine_cap')
         produced=np.stack([T[i][(slice(None),)+(2,)*i] for i in range(4)],axis=1)
         err=np.max(np.abs((ref-produced)/J[:,None]))
         assert err<5.e-14
         d=np.abs((ref[:,2:]-arr[:,4:])/J[:,None])
         results.append([*d.mean(0),*d[sel].mean(0),*d.max(0)])
-        print('lambda',lam,'scalar vs tensor',err,'worst radii',r[np.argmax(d,axis=0)])
+        print('legacy lambda',lam,'scalar vs tensor',err,'worst radii',r[np.argmax(d,axis=0)])
     target=np.array([[.01695,.02829,.02814,.04708,.12046,.18889],
                      [.00743,.00689,.01146,.01059,.07343,.05848],
                      [.02017,.01522,.03207,.02329,.17274,.13847]])
     assert np.max(np.abs(np.array(results)-target))<5.001e-6
-    print('all means, band means, maxima')
+    print('legacy all means, band means, maxima')
     print(np.array(results))
-    print('PASS 372 radial locations, 3 closures, 4 components')
+    print('PASS 372 radial locations, maxent + 3 legacy closures, 4 components')
 if __name__=='__main__':main()

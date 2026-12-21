@@ -51,10 +51,18 @@ def test():
     print(len(labels),'reference N=96 vs 160, relative differences',check)
     assert max(check)<5e-10
     y=weighted(W,U)
+    V=reconstruct(y,W,closure='maxent')
+    err=np.stack([rel(x-z,U[0]) for x,z in zip(V,U)])
+    print('closure maxent max input residual',vmax(weighted(W,V)-y),
+          'mean',err.mean(axis=1),'median',np.median(err,axis=1),'max',err.max(axis=1))
+    for v in {(r[1]) for r in labels}:
+        sel=[i for i,k in enumerate(labels) if k[1]==v]
+        print(' v',np.array(v),'mean',err[:,sel].mean(axis=1),'max',err[:,sel].max(axis=1))
+    for j in [2,3]:print(' worst moment',j,labels[np.argmax(err[j])])
     for level in [0,.5,1]:
-        V=reconstruct(y,W,dilute=level)
+        V=reconstruct(y,W,dilute=level,closure='affine_cap')
         err=np.stack([rel(x-z,U[0]) for x,z in zip(V,U)])
-        print('dilute',level,'max input residual',vmax(weighted(W,V)-y),
+        print('legacy affine_cap dilute',level,'max input residual',vmax(weighted(W,V)-y),
               'mean',err.mean(axis=1),'median',np.median(err,axis=1),'max',err.max(axis=1))
         for v in {(r[1]) for r in labels}:
             sel=[i for i,k in enumerate(labels) if k[1]==v]
@@ -69,9 +77,9 @@ def test():
     u=tuple(z*dilution.reshape((n,)+(1,)*i) for i,z in enumerate(cap(H,d)))
     W=np.r_[1.,0.,0.,0.]
     for level in [0,.5,1]:
-        z=reconstruct(weighted(W,u),W,dilute=level)
+        z=reconstruct(weighted(W,u),W,dilute=level,closure='affine_cap')
         errors=[max(rel(x-y,u[0])) for x,y in zip(z,u)]
-        print('homogeneous cones',level,'max relative errors',errors)
+        print('legacy homogeneous cones',level,'max relative errors',errors)
         if level==1:assert max(errors)<2e-12
     print('PASS',now())
 if __name__=='__main__':test()

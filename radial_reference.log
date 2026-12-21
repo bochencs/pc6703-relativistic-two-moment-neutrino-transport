@@ -1,9 +1,9 @@
-archive antiderivative discrepancy 0.0
-lambda 0 scalar vs tensor 6.710657518957096e-16 worst radii [52.94495104 52.94495104]
-lambda 0.5 scalar vs tensor 6.961374092111773e-16 worst radii [51.00816384 54.00786121]
-lambda 1 scalar vs tensor 8.552293386824319e-16 worst radii [51.00816384 51.00816384]
-all means, band means, maxima
+closure maxent max input res/J 4.561021417437554e-14 all means [0.00809398 0.00830717] band means [0.01184428 0.01172826] max [0.12472829 0.0740583 ] worst radii [51.00816384 51.95460935]
+legacy lambda 0 scalar vs tensor 6.710657518957096e-16 worst radii [52.94495104 52.94495104]
+legacy lambda 0.5 scalar vs tensor 6.961374092111773e-16 worst radii [51.00816384 54.00786121]
+legacy lambda 1 scalar vs tensor 8.552293386824319e-16 worst radii [51.00816384 51.00816384]
+legacy all means, band means, maxima
 [[0.01694708 0.02829464 0.02813777 0.04707773 0.12046491 0.1888871 ]
  [0.00742961 0.00688533 0.01145546 0.01058947 0.07342727 0.05847831]
  [0.02017022 0.01522196 0.0320709  0.02328915 0.17273798 0.13847382]]
-PASS 372 radial locations, 3 closures, 4 components
+PASS 372 radial locations, maxent + 3 legacy closures, 4 components

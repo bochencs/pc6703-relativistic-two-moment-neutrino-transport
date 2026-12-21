@@ -54,15 +54,15 @@ def moments(data,eps,merge=None):
         rows.append([np.sum(ww*f*xx**i) for i in range(4)])
     print('peak range',min(peaks),max(peaks))
     return np.array(rows)
-def compare(speed,radius,U,param,brief=False):
+def compare(speed,radius,U,param,brief=False,closure='affine_cap'):
     J,H,K,L=U.T
     z=E[2];W=vector(np.ones_like(speed),speed[:,None]*z)
     target=vector(J+speed*H,(H+speed*K)[:,None]*z)
-    u=reconstruct(target,W,dilute=param)
+    u=reconstruct(target,W,dilute=param,closure=closure)
     P=np.stack([u[0],u[1][:,2],u[2][:,2,2],u[3][:,2,2,2]],axis=1)
     error=(P-U)/J[:,None]
     assert vmax((weighted(W,u)-target)/J[:,None])<1e-11
-    print('parameter',param,'max relative input error',vmax((weighted(W,u)-target)/J[:,None]))
+    print('closure',closure,'parameter',param,'max relative input error',vmax((weighted(W,u)-target)/J[:,None]))
     for low,high in [(0,1.e5),(20,300),(300,1000)]:
         sel=(radius>=low)&(radius<=high)
         t=error[sel]
@@ -80,13 +80,15 @@ if __name__=='__main__':
     v,r,e,data=inputs()
     U=moments(data,e)
     print('number of data points',len(U),'J range',min(U[:,0]),max(U[:,0]))
-    for param in [0,.5,1]:compare(v,r,U,param)
+    compare(v,r,U,None,closure='maxent')
+    for param in [0,.5,1]:compare(v,r,U,param,closure='affine_cap')
     for mode in ['min','max']:
         V=moments(data,e,mode)
         print('duplicate mode',mode)
         for low,high in [(0,1.e5),(20,300)]:
             sel=(r>=low)&(r<=high)
             print('max input change',low, high, np.max(abs(((V-U)/U[:,0,None])[sel]),0))
-        compare(v,r,V,.5,True)
+        compare(v,r,V,None,True,closure='maxent')
+        compare(v,r,V,.5,True,closure='affine_cap')
     print('PASS',now())
 

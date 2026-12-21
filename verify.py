@@ -99,11 +99,18 @@ def closure_tests():
     v=rng.normal(size=(n,3));v*=rng.uniform(0,.999,(n,1))/norm(v)[:,None]
     W=vector(np.ones(n),v)
     h=rng.random(n)
-    for tag,u in [('random cap',cap(h,d)),('affine',affine(h,d*np.minimum(h,1-h)[:,None])),
-                  ('thin cap',cap(h*1.e-20,d)),('vacancy',cap(1-h*.001,d))]:
+    r_fd=10.**rng.uniform(-2.,1.2,size=n)
+    a0_fd=np.clip(-r_fd*rng.uniform(-1.,1.,size=n),-12.,12.)
+    alp_fd=np.concatenate((a0_fd[:,None],r_fd[:,None]*d),axis=-1)
+    fd_u=fd_tensors(alp_fd)[0]
+    for tag,u,cl in [('random cap',cap(h,d),'maxent'),
+                     ('interior M1-FD',fd_u,'maxent'),
+                     ('thin cap',cap(h*1.e-20,d),'maxent'),
+                     ('vacancy',cap(1-h*.001,d),'maxent'),
+                     ('legacy affine',affine(h,d*np.minimum(h,1-h)[:,None]),'affine_cap')]:
         U=weighted(W,u)
         start=time.perf_counter()
-        r=reconstruct(U,W)
+        r=reconstruct(U,W,closure=cl)
         cost=time.perf_counter()-start
         den=h*1.e-20 if tag=='thin cap' else np.ones(n)
         errs=[vmax((x-y)/den.reshape((-1,)+(1,)*i)) for i,(x,y) in enumerate(zip(r,u))]
@@ -196,6 +203,74 @@ def exact(t,x,eps):
     d=.12*(Ebar*a2)[...,None]*e[...,1:,0]
     assert np.all((c-norm(d)>0)&(c+norm(d)<1))
     return affine(c,d)
+def conformal_nonaffine(t,Z):
+    x,y,z=np.moveaxis(Z,-1,0)
+    a=np.exp(.12*np.sin(x+y-1.3*t)+.08*np.cos(z+x+.7*t))
+    v=np.stack((.48*np.sin(y+2*t),.36*np.cos(z-t),.30*np.sin(x+2*y+t)),-1)
+    return frame(a,0*v,a[...,None]*np.ones(3),v)
+def exact_nonaffine_fd(t,x,eps):
+    """Exact non-affine Fermi-Dirac solution f = 1/(1 + exp(c0 - gamma0*p_t))
+    using the conformal Killing constant p_t. Returns exact bin-averaged moments
+    (reference quadrature is used only to integrate the analytical solution over eps)."""
+    e=conformal_nonaffine(t,x[...,None,:])
+    a2=1/(e[...,0,0]**2-dot(e[...,1:,0],e[...,1:,0]))
+    c0=-1.8; g0=2.8
+    # 4-point Gauss-Legendre in energy bin [eps_-, eps_+] (exact to ~1e-13 for smooth bin average)
+    zq,wq=np.polynomial.legendre.leggauss(4)
+    lo=eps[:-1]; hi=eps[1:]
+    w_eps=np.diff(eps**3)/3.
+    M_acc=None
+    for zn,wn in zip(zq,wq):
+        ep=.5*(lo+hi)+.5*(hi-lo)*zn
+        wt=.5*(hi-lo)*wn*(ep**2)/w_eps
+        # alpha = (-c0 - g0*ep*a^2*e_{0t}, -g0*ep*a^2*e_{it}) -> f = 1/(1+exp(-alpha.l))
+        # Here e[...,0,0]=e_0^t, e[...,1:,0]=e_i^t, and p_t = -ep*a^2*(e_0^t + e_i^t n^i)
+        fac=(g0*ep)*a2
+        a0=-c0-fac*e[...,0,0]
+        av=-fac[...,None]*e[...,1:,0]
+        alp=vector(a0,av)
+        M_pt=fd_tensors(alp)[0]
+        if M_acc is None:
+            M_acc=[x_m*wt.reshape((1,1,1,-1)+(1,)*k) for k,x_m in enumerate(M_pt)]
+        else:
+            for k,x_m in enumerate(M_pt):
+                M_acc[k]+=x_m*wt.reshape((1,1,1,-1)+(1,)*k)
+    return tuple(M_acc)
+def conformal_nonaffine_run():
+    prior=10.
+    for N in (4,8,12,16):
+        x,dx=grid(N)
+        eps=np.linspace(0,1.8,N+1)
+        ext=np.r_[eps[-1],eps[-1]+eps[1]]
+        dt=.024/N
+        t=.25
+        initial=slab(conformal_nonaffine,t,x,dx,eps,dt,1/N)
+        U0=weighted(initial.W0,exact_nonaffine_fd(t,x,eps))
+        # Verify genuinely non-affine initial cells (violating |d0| <= min(c, 1-c))
+        v0=initial.W0[...,1:]/initial.W0[...,0:1]
+        m0=U0[...,0]/initial.W0[...,0]; j0=U0[...,1:]/initial.W0[...,0:1]
+        c_aff=(m0-dot(v0,j0))/(1-dot(v0,v0)/3)
+        d_aff=3*j0-c_aff[...,None]*v0
+        nonaff_frac=float(np.mean(norm(d_aff)>np.minimum(c_aff,1-c_aff)))
+        assert nonaff_frac>0.35
+        U=U0.copy()
+        maxbudget=maxcfl=0.
+        tic=time.perf_counter()
+        for q in range(N):
+            g=initial if q==0 else slab(conformal_nonaffine,t,x,dx,eps,dt,1/N)
+            maxcfl=max(maxcfl,g.cfl.max())
+            V,b=step(U,g,hi=exact_nonaffine_fd(t,x,ext),closure='maxent')
+            maxbudget=max(maxbudget,budget(U,V,g,b))
+            t+=dt;U=V
+        target=weighted(g.W1,exact_nonaffine_fd(t,x,eps))
+        err=np.abs(U-target)/g.W1[...,0:1]
+        avg=np.mean(np.sum(err*g.weight[:,None],-2),axis=(0,1,2))/g.weight.sum()
+        print('conformal_nonaffine(maxent)',N,'steps',N,'nonaff_frac',round(nonaff_frac,3),
+              'CFL',maxcfl,'budget',maxbudget,'mean errors',avg,'max abs',vmax(err),
+              'wall time',time.perf_counter()-tic,now(),flush=True)
+        assert avg.sum()<prior and maxbudget<7e-15
+        prior=avg.sum()
+    assert prior<.012
 def conformal_run():
     prior=10.
     for N in (4,8,12,16):
@@ -211,13 +286,13 @@ def conformal_run():
         for q in range(N):
             g=initial if q==0 else slab(conformal,t,x,dx,eps,dt,1/N)
             maxcfl=max(maxcfl,g.cfl.max())
-            V,b=step(U,g,hi=exact(t,x,ext))
+            V,b=step(U,g,hi=exact(t,x,ext),closure='affine_cap')
             maxbudget=max(maxbudget,budget(U,V,g,b))
             t+=dt;U=V
         target=weighted(g.W1,exact(t,x,eps))
         err=np.abs(U-target)/g.W1[...,0:1]
         avg=np.mean(np.sum(err*g.weight[:,None],-2),axis=(0,1,2))/g.weight.sum()
-        print('conformal',N,'steps',N,'CFL',maxcfl,'budget',maxbudget,
+        print('conformal_affine(legacy)',N,'steps',N,'CFL',maxcfl,'budget',maxbudget,
               'mean errors',avg,'max abs',vmax(err),'wall time',time.perf_counter()-tic,now(),flush=True)
         assert avg.sum()<prior and maxbudget<7e-15
         prior=avg.sum()
@@ -227,6 +302,7 @@ if __name__=='__main__':
     transport_coefficients()
     closure_tests()
     evolution()
+    conformal_nonaffine_run()
     conformal_run()
     print('PASS',now())
 

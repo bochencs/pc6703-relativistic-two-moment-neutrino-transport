@@ -1,5 +1,5 @@
-2026-12-19T13:07:25.696973+00:00
-226800 moving cell cases max reconstruction error 8.881784197001252e-16 2026-12-19T13:07:26.142817+00:00
+2026-12-21T02:39:39.943132+00:00
+226800 moving cell cases max reconstruction error 1.3322676295501878e-14 2026-12-21T02:39:50.654886+00:00
 stiff (0.0, 0.0, 1e+17) max error in U/W0 5.37229090205471e-15
 stiff (4e+16, 6e+16, 1e+17) max error in U/W0 1.391824831564352e-14
 stiff (1.0, 3.0, 1e+17) max error in U/W0 5.37229090205471e-15
@@ -8,4 +8,4 @@ explicit comparison 0.01 difference 8.011862111152869e-05
 explicit comparison 0.005 difference 2.0837298771270257e-05
 explicit comparison 0.0025 difference 5.3159789932469626e-06
 moving limit and at-rest exact solve 2.220446049250313e-16
-PASS 2026-12-19T13:07:26.179816+00:00
+PASS 2026-12-21T02:39:51.308095+00:00

@@ -1,0 +1,42 @@
+2026-12-21T02:36:45.857688+00:00 2.0.2
+=== 1. Referee interior state characteristic & Fourier analysis === 2026-12-21T02:36:45.857860+00:00
+Legacy affine_cap (dilute=0.5): complex pair = -0.5280777272 +/- 0.0270330045 i
+Legacy affine_cap (dilute=0.0): complex pair = -0.5280777272 +/- 0.0270330045 i
+Repaired maxent (M1-FD): alpha = [-3.0883279   1.28155958  0.         -0.36639041], res = 4.16e-17, min eig(G_U) = 0.022467
+Repaired maxent real eigenvalues: [-0.67517241 -0.47659386 -0.47646644 -0.20477071] (max |imag| = 0.00e+00)
+
+Linearized Lax-Friedrichs Fourier amplification (CFL=0.9, T=20.0, k=1):
+     N    steps        rho_old     amp_old(T)        rho_new    ||S_new||_2     amp_new(T)
+    64    45414   0.9999349815   5.219098e-02   0.9998239818   0.9998892130   3.373479e-04
+   128    90828   0.9999977803   8.174115e-01   0.9999559693   0.9999722871   1.832829e-02
+   256   181656   1.0000074106   3.842733e+00   0.9999889907   0.9999930708   1.353463e-01
+   512   363312   1.0000062082   9.540021e+00   0.9999972476   0.9999982676   3.678822e-01
+  1024   726623   1.0000038365   1.624323e+01   0.9999993119   0.9999995669   6.065309e-01
+  2048  1453246   1.0000021206   2.179704e+01   0.9999998280   0.9999998917   7.788005e-01
+
+=== 2. Global hyperbolicity & discrete L2-stability sweep (2,000 boosted states) === 2026-12-21T02:36:45.893951+00:00
+2,000 boosted interior states (|v|<=0.99) solved in 26.6 ms:
+  max weighted residual = 1.243e-14
+  min eig(D_alpha U)    = 1.178e-05 (> 0)
+  max |imag(eig)|       = 0.000e+00
+  max |characteristic|  = 0.98611025 (<= 1)
+  max ||S_dual(th)||_2  = 0.999996221219 (<= 1 at CFL=0.95)
+
+=== 3. Nonlinear 1D streaming CFL-scaled refinement around referee state === 2026-12-21T02:36:46.155483+00:00
+Smooth non-affine wave around referee state (T=0.25, CFL=0.8):
+  N= 32 (steps=  319): ||dU(T)||_GU / ||dU(0)||_GU = 0.841319, mass err = 2.14e-16, end res = 6.94e-17
+  N= 64 (steps=  639): ||dU(T)||_GU / ||dU(0)||_GU = 0.914371, mass err = 0.00e+00, end res = 1.04e-16
+  N=128 (steps= 1277): ||dU(T)||_GU / ||dU(0)||_GU = 0.955426, mass err = 4.27e-16, end res = 9.02e-17
+  N=256 (steps= 2555): ||dU(T)||_GU / ||dU(0)||_GU = 0.977250, mass err = 2.14e-16, end res = 9.71e-17
+  N=512 (steps= 5109): ||dU(T)||_GU / ||dU(0)||_GU = 0.988510, mass err = 2.14e-16, end res = 1.11e-16
+
+Cauchy L1 self-convergence under CFL-scaled refinement (maxent):
+  N= 32 ->  64: mean L1 diff = 2.865547e-05
+  N= 64 -> 128: mean L1 diff = 1.516603e-05 (order = 0.918)
+  N=128 -> 256: mean L1 diff = 7.812796e-06 (order = 0.957)
+  N=256 -> 512: mean L1 diff = 3.969385e-06 (order = 0.977)
+
+Nonlinear mode-growth test at referee state (N=256, k=1, T=1.0, CFL=0.9):
+  OLD affine_cap (8.7s): ||dU||_2 ratio 1.0 -> 1.056219 -> 1.108766; ||dU||_GU ratio 1.0 -> 1.037873 -> 1.074528 (GROWING > 1)
+  NEW maxent     (38.7s): ||dU||_GU ratio 1.0 -> 0.955273 -> 0.917928 (MONOTONICALLY CONTRACTIVE < 1)
+PASS 2026-12-21T02:38:23.938829+00:00

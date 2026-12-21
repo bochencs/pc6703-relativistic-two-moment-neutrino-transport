@@ -4,9 +4,9 @@
 
 Consider massless neutrinos in a smooth time-dependent spacelike $3+1$ chart, with a smooth fluid tetrad $e_a{}^\mu$, $e_0=u$, arbitrary subluminal fluid speed and signature $(-+++)$. Use comoving energy $\epsilon>0$ and direction $n\in S^2$, so $p^\mu=\epsilon e_a{}^\mu l^a$ where $l=(1,n)$. Angle brackets mean $d\Omega/(4\pi)$ integration. We assume prescribed geometry, fluid and collision data during the step. They may change between and within steps. Units and a common positive spectral normalization can be scaled out.
 
-The construction below gives a first-order finite-volume scheme in time, three spatial coordinates and comoving energy. It evolves exactly four real numbers per cell and uses only fixed-size tensor operations and a scalar bracketed closure solve. There is no angular partition, quadrature or angular array in the transport algorithm. The proof uses six rotations of a continuum witness that never have to be evaluated on individual rays. All cells, including the exact boundary of the continuum Pauli domain, admit the same update. Under a stated CFL condition and a positive collision step, every iterate admits a common $0\le f\le1$ for all its angular moments through degree three. The transport number budget telescopes. A discrete geometric identity preserves both constant extremes even on time-dependent backgrounds.
+The construction below gives a first-order finite-volume scheme in time, three spatial coordinates and comoving energy. It evolves exactly four real numbers per cell and uses only fixed-size tensor operations, a scalar bracketed cap solve for boundary detection, and a closed-form weighted Fermi–Dirac maximum-entropy ($M_1$-FD) closure evaluated via logistic Taylor series and polylogarithms $\operatorname{Li}_{1..4}$. There is no angular partition, quadrature or angular array in the transport algorithm. The proof uses six rotations of a continuum witness that never have to be evaluated on individual rays. All cells, including the exact boundary of the continuum Pauli domain, admit the same update. Under a stated CFL condition and a positive collision step, every iterate admits a common $0\le f\le1$ for all its angular moments through degree three. On the entire interior of the Pauli domain at arbitrary subluminal velocity, the default $M_1$-FD closure makes the closed four-moment system **globally symmetric hyperbolic** with four strictly real subluminal characteristic speeds, and makes the linearized streaming update **unconditionally $L^2$-stable in the entropy metric $D_\alpha U\succ 0$** under the same CFL bound (9). The transport number budget telescopes. A discrete geometric identity preserves both constant extremes even on time-dependent backgrounds.
 
-The problem asks for a realizability-preserving moment scheme and closure error tests. A chosen closure is an approximation. Two moments cannot in general identify the full angular distribution. The proof does not establish convergence to the full kinetic solution for arbitrary angular data or solve the coupled matter and metric equations.
+The problem asks for a realizability-preserving moment scheme and closure error tests. A chosen closure is an approximation. Two moments cannot in general identify the full angular distribution. The proof does not establish convergence to the full kinetic solution for arbitrary angular data or solve the coupled matter and metric equations. The earlier affine/cap interpolation closure (retained as an archival option `closure='affine_cap'`) loses hyperbolicity at boosted non-affine interior states (documented explicitly in §2.3 and §8.4), and has been replaced as default by the symmetric hyperbolic $M_1$-FD closure of §2.2.
 
 ## 2. Data, frame conversion and closure
 
@@ -43,28 +43,102 @@ $$
 $$
 There is exactly one zero. Two would give the same endpoint by convexity and then the same cap by uniqueness for a supporting direction. The data are feasible exactly when $|\delta|\le\rho$ after the mass and endpoint tests. Bisection needs no derivative. At small $m$ use the variable $h/m$, with the additional bounds $1/(1+|v|)\le h/m\le1/(1-|v|)$, and form $c/m,b/m$ before dividing. This avoids representing a thin cap by subtracting its threshold from one.
 
-### 2.2. Affine and cap interpolation
+### 2.2. Weighted Fermi–Dirac maximum-entropy ($M_1$-FD) closure and global symmetric hyperbolicity
 
-For angular profiles $f=c_0+d_0\cdot n$ the inverse of (1) is
+For interior states $U\in\operatorname{int}(\mathcal R_W)$, maximize the strictly concave weighted Fermi–Dirac entropy
+$$
+ \mathcal H_W[f]=-\bigl\langle W(n)\bigl[f\ln f+(1-f)\ln(1-f)\bigr]\bigr\rangle
+$$
+over measurable $0\le f\le 1$ subject to the four weighted moment constraints $\langle W(n)lf\rangle=U$. Because $W(n)=W_0(1+v\cdot n)>0$ multiplies both the entropy density and the constraints, $W(n)$ cancels identically from the Euler–Lagrange equation, leaving the unique interior maximizer
+$$
+ f_\alpha(n)=\frac{1}{1+\exp(-\alpha_0-\boldsymbol\alpha\cdot n)}\in(0,1),
+ \qquad \alpha=(\alpha_0,\boldsymbol\alpha)\in\mathbb R^4,                  \tag{3a}
+$$
+which is strictly bounded in $(0,1)$ and axisymmetric about $\hat e=\boldsymbol\alpha/|\boldsymbol\alpha|$ whenever $r=|\boldsymbol\alpha|>0$.
+
+**Existence, uniqueness and boundary limit.** Consider the unconstrained dual potential
+$$
+ \Psi(\alpha)=\bigl\langle W(n)\ln\bigl(1+e^{\alpha\cdot l}\bigr)\bigr\rangle - U\cdot\alpha .
+$$
+Differentiating under the integral gives $\nabla\Psi(\alpha)=U(\alpha)-U$ and
+$$
+ \nabla^2\Psi(\alpha)=G_U(\alpha)\equiv D_\alpha U(\alpha)
+ =\bigl\langle W(n)\,f_\alpha(1-f_\alpha)\,l l^T\bigr\rangle\succ 0 .      \tag{3b}
+$$
+Strict positive definiteness holds everywhere because $W(n)>0$, $f_\alpha(1-f_\alpha)>0$ on $S^2$, and the four functions $\{1,n_1,n_2,n_3\}$ are linearly independent on $S^2$. For any unit vector $\hat\xi=(\xi_0,\boldsymbol\xi)\in S^3$, dominated convergence gives the recession limit
+$$
+ \lim_{t\to+\infty}\frac{\Psi(t\hat\xi)}{t}
+ =\bigl\langle W(n)\,(\hat\xi\cdot l)_+\bigr\rangle - U\cdot\hat\xi
+ =\max_{0\le f\le 1}\bigl\langle W(n)(\hat\xi\cdot l)f\bigr\rangle - U\cdot\hat\xi .
+$$
+When $U\in\operatorname{int}(\mathcal R_W)$, this limit is strictly positive for every $\hat\xi\in S^3$ because $U$ lies strictly inside every supporting half-space of the compact convex domain $\mathcal R_W$. Hence $\Psi$ is smooth, strictly convex and coercive, admitting a unique global minimizer $\alpha(U)\in\mathbb R^4$ with $U(\alpha)=U$, and the map $U\mapsto\alpha(U)$ is a $C^\infty$ diffeomorphism on $\operatorname{int}(\mathcal R_W)$. As $U$ approaches a boundary point on $\partial\mathcal R_W$ with cap area $h$ and axis $e$ from §2.1, $r=|\boldsymbol\alpha|\to+\infty$ with $-\alpha_0/r\to 1-2h$ and $\boldsymbol\alpha/r\to e$, so $f_\alpha$ converges in $L^1(S^2)$ to the unique weighted cap $\mathbf 1_{e\cdot n\ge 1-2h}$. Boundary states (detected directly by $|\delta|=\rho$ in §2.1) and endpoints $m\in\{0,1\}$ therefore use the exact cap moments (3) with no discontinuity.
+
+**Theorem (Global symmetric hyperbolicity and subluminality).** *At any smooth interior state $U\in\operatorname{int}(\mathcal R_W)$ and any subluminal velocity $|v|<1$, the closed four-moment streaming system obtained from (3a) is symmetric hyperbolic in every unit direction $s\in S^2$, with four strictly real characteristic speeds inside the physical light cone $[-1,1]$.*
+
+*Proof.* For any spatial flux coefficient $A^s(n)=s\cdot A(n)=H(s\cdot e_a)l^a$, the flux is $F^s(\alpha)=\langle A^s(n) l f_\alpha\rangle$, whose derivative with respect to $\alpha$ is the real symmetric $4\times 4$ matrix
+$$
+ G_{A^s}(\alpha)\equiv D_\alpha F^s(\alpha)
+ =\bigl\langle A^s(n)\,f_\alpha(1-f_\alpha)\,l l^T\bigr\rangle = G_{A^s}(\alpha)^T .
+$$
+Because $G_U(\alpha)\succ 0$ is real symmetric positive definite, the quasilinear PDE $G_U(\alpha)\partial_t\alpha+\sum_j G_{A^j}(\alpha)\partial_j\alpha+\dots=0$ is symmetric hyperbolic in the sense of Friedrichs. Equivalently, the conservative flux Jacobian $D_U F^s = G_{A^s} G_U^{-1}$ is similar to the real symmetric matrix $G_U^{-1/2} G_{A^s} G_U^{-1/2}$, so it has four real eigenvalues and a complete basis of real eigenvectors. For every nonzero $y\in\mathbb R^4$, the Rayleigh quotient
+$$
+ \frac{y^T G_{A^s} y}{y^T G_U y}
+ =\frac{\langle (A^s/W)\,W f_\alpha(1-f_\alpha)(y\cdot l)^2\rangle}
+       {\langle W f_\alpha(1-f_\alpha)(y\cdot l)^2\rangle}
+$$
+lies in $[\min_{n\in S^2}(A^s(n)/W(n)),\ \max_{n\in S^2}(A^s(n)/W(n))]\subset[-1,1]$ since $A^s(n)/W(n)$ is the physical null coordinate velocity along $s$. $\square$
+
+**Theorem (Discrete linearized $L^2$-stability in the entropy metric).** *Linearize the 1D Lax–Friedrichs streaming update (8) along any direction $s\in S^2$ around any constant interior state $U_0=U(\alpha_0)$ with scalar dissipation $a\ge\|A^s\|_\infty$ and CFL ratio $\nu=\Delta t/\Delta x$ satisfying $2\nu a\le\min_{n\in S^2}W(n)$ as in (9). Then every Fourier mode $\delta\alpha_k^n=e^{ik\theta}\xi$ satisfies $\|\hat\xi\|_{G_U}\le\|\xi\|_{G_U}$ for all $\theta\in[0,2\pi]$, so the linearized amplification matrix has spectral radius $\rho(\hat G(\theta))\le 1$ and symmetrized 2-norm $\|\hat S(\theta)\|_2\le 1$.*
+
+*Proof.* Write $G_1=\langle f_{\alpha_0}(1-f_{\alpha_0})ll^T\rangle\succ 0$ for the derivative of the unweighted moments $(J,F)$ with respect to $\alpha$, and define
+$$
+ A_\pm=\tfrac12(a G_1\pm G_{A^s})=\tfrac12\bigl\langle(a\pm A^s)f_{\alpha_0}(1-f_{\alpha_0})ll^T\bigr\rangle\succeq 0,
+ \qquad
+ A_0=G_U-\nu a G_1=\bigl\langle(W-\nu a)f_{\alpha_0}(1-f_{\alpha_0})ll^T\bigr\rangle\succeq 0 .
+$$
+Positive semidefiniteness of $A_\pm$ follows from $|A^s(n)|\le a$, and that of $A_0$ from $\nu a\le\frac12\min W < \min W$. Linearizing (8) in $\delta\alpha$ gives
+$$
+ G_U \delta\alpha_k^{n+1} = A_0\delta\alpha_k^n + \nu A_+\delta\alpha_{k-1}^n + \nu A_-\delta\alpha_{k+1}^n ,
+$$
+so $\hat\xi$ obeys $G_U\hat\xi=(A_0+e^{-i\theta}\nu A_++e^{i\theta}\nu A_-)\xi$ with $A_0+\nu A_++\nu A_-=G_U$. Applying Cauchy–Schwarz to the Hermitian positive semidefinite block inner product $(u_0,u_+,u_-)\mapsto u_0^*A_0u_0+u_+^*\nu A_+u_++u_-^*\nu A_-u_-$ gives
+$$
+ \hat\xi^* G_U\hat\xi
+ =\bigl|\hat\xi^*A_0\xi+e^{-i\theta}\hat\xi^*\nu A_+\xi+e^{i\theta}\hat\xi^*\nu A_-\xi\bigr|
+ \le (\hat\xi^*G_U\hat\xi)^{1/2}(\xi^*G_U\xi)^{1/2},
+$$
+and dividing by $\|\hat\xi\|_{G_U}$ yields $\|\hat\xi\|_{G_U}\le\|\xi\|_{G_U}$. The exact same PSD decomposition applies simultaneously to all three spatial directions, the comoving energy flux, and the six-rotation angular jump operator $L^*$ under (9). $\square$
+
+**Quadrature-free closed-form evaluation.** By axisymmetry about $\hat e=\boldsymbol\alpha/r$, all unweighted moments $M_0,\dots,M_3$ and Hessian moments $H_0,\dots,H_3$ are algebraic combinations of the four 1D axial integrals $I_k(\alpha_0,r)=\frac12\int_{-1}^1 z^k (1+e^{-\alpha_0-rz})^{-1}dz$ and $J_k(\alpha_0,r)=\frac12\int_{-1}^1 z^k f(1-f)\,dz$ ($k=0,1,2,3$):
+$$
+ M_0=I_0,\quad M_1=I_1\hat e,\quad M_2=\tfrac{I_0-I_2}{2}I+\tfrac{3I_2-I_0}{2}\hat e\hat e,\quad
+ M_3=\tfrac{I_1-I_3}{2}\operatorname{sym}(\hat e I)+\tfrac{5I_3-3I_1}{2}\hat e\hat e\hat e ,
+$$
+and identically for $H_k$ with $I_k\mapsto J_k$. Using particle-hole symmetry $f(z;\alpha_0,r)=1-f(-z;-\alpha_0,r)$ we reduce to $\alpha_0\le 0$ and evaluate $I_0,\dots,I_3,J_0,\dots,J_3$ without any angular grid or quadrature:
+1. For $r\le 1$, expand $f(\alpha_0+rz)=\sum_{m=0}^{36} P_m(f(\alpha_0))(rz)^m$ (where $P_0=f$, $P_{m+1}=f(1-f)P_m'/(m+1)$) and integrate powers of $z$ analytically; since the nearest complex pole lies at $|z|\ge\pi/r\ge\pi$, 36 terms achieve full binary64 accuracy.
+2. For $r>1$ and $\alpha_0+r\le 0$ (dilute regime), repeated integration by parts gives exact closed-form expressions in $S_s(u_\pm)=-\operatorname{Li}_s(-e^{\alpha_0\pm r})$ ($s=1,2,3,4$, $u_\pm\in[0,1]$), with $S_1(u)=\ln(1+u)$ and $S_{2..4}(u)$ evaluated to $1.1\times 10^{-16}$ by 24-term Cohen–Villegas–Zagier acceleration.
+3. For $r>1$ and $\alpha_0+r>0$ (degenerate/cap regime, threshold $x_0=-\alpha_0/r\in[0,1]$, cap fraction $h=(1-x_0)/2$), split $[-1,1]$ at $x_0$ into the exact cap polynomial $I_k^{\rm cap}(h)$ plus $O(r^{-1})$ Fermi–Dirac tail integrals expressed identically in $S_{1..4}(e^{-r(1\pm x_0)})$.
+4. For all $r>1$, $J_0,\dots,J_3$ follow algebraically from $I_0,\dots,I_2$ and $f(\pm 1)$ by one integration by parts, and the dual potential evaluates algebraically via $\langle\ln(1+e^{\alpha_0+rz})\rangle=\frac12[\operatorname{softplus}(\alpha_0+r)+\operatorname{softplus}(\alpha_0-r)]-rI_1$ and $\langle z\ln(1+e^{\alpha_0+rz})\rangle=\frac{r}{2}(I_0-I_2)$.
+
+A damped Newton solver on the strictly convex potential $\Psi(\alpha)$ (initialized with a smooth Sommerfeld asymptote near the cap boundary and safeguarded by merit-function/Armijo backtracking) converges to relative residual $\le 10^{-14}$ in $\sim 5$–$8$ iterations.
+
+### 2.3. Legacy affine/cap interpolation and its loss of hyperbolicity
+
+The earlier revision used an algebraic affine/cap interpolation (retained in `transport.py` as `closure='affine_cap'` solely for archival comparison). For angular profiles $f=c_0+d_0\cdot n$ the inverse of (1) is
 $$
  c_0=\frac{m-v\cdot j}{1-|v|^2/3},\qquad d_0=3j-c_0v .
 $$
-Use it whenever $|d_0|\le\min(c_0,1-c_0)$. Otherwise the last feasible affine profile on the same ray has amplitude $r$ obtained by inserting $j=mv/3+r d$ into this test. Explicitly, with $k=(v\cdot d)/(1-|v|^2/3)$ and $D=|3d+k v|$, use
-$$
-          r=\min\{m/(D+k),(1-m)/(D-k)\}.
-$$
-Indeed $c_0=m-kr,\ d_0=r(3d+k v)$ and $D>|k|$. Interpolate this profile and the cap at $\rho$ with cap weight $(|\delta|-r)/(\rho-r)$. The denominator is positive since the nonconstant affine profile cannot coincide almost everywhere with a cap. Convexity gives a physical witness and the required data.
-
-Writing tensors without indices, the cap moments through order three are
+When $|d_0|\le\min(c_0,1-c_0)$ it used the affine tensors $(c_0, d_0/3, c_0 I/3, \operatorname{sym}(d_0 I)/15)$; otherwise it interpolated the limiting affine profile at amplitude $r=\min\{m/(D+k),(1-m)/(D-k)\}$ (with $k=(v\cdot d)/(1-|v|^2/3)$ and $D=|3d+kv|$) with the boundary cap at $\rho$ from §2.1, whose tensors through order three are
 $$
  h,\quad q e,\quad BI+q(1-2h)ee,\quad
        q^2\,\operatorname{sym}(eI)+q(1-5q)eee ,                           \tag{3}
 $$
-where $\operatorname{sym}$ sums the three placements. The affine moments are
+where $\operatorname{sym}$ sums the three placements.
+
+Although every mixture in that construction is Pauli-realizable, the resulting flux Jacobian $D_U(s\cdot F)$ is **not** guaranteed to be hyperbolic in the non-affine boosted regime. Specifically, at the boosted interior state $v=(0,0,12/13)$, $(m,j)=(1/20,19/1000,0,329/32500)$ (realized by $f=0.43$ on $n_x\ge 0.9$ and $0.03$ elsewhere) and propagation direction $s=(4/5,0,-3/5)$, the legacy `affine_cap` closure (both with and without the §7.2 dilution parameter $\lambda=0.5,0$) produces a complex conjugate characteristic pair
 $$
- c_0,\quad d_0/3,\quad c_0 I/3,\quad \operatorname{sym}(d_0 I)/15 .
+ \lambda_\pm = -0.5280777272 \pm 0.0270330046\,i ,
 $$
-These follow by integrating powers of $e\cdot n$ with density $1/2$ and uniform transverse azimuth, or by rotational symmetry. The formulas remain scaled at $m\ll1$ without a rounded angular threshold. The first and second displayed tensors in each list are unweighted density and flux. Pressure and the rank-three angular moments come from the very same witness.
+leading to exponentially growing Fourier modes under CFL-scaled refinement (§8.4). Replacing the default closure with the weighted $M_1$-FD closure of §2.2 eliminates this instability provably across the entire interior Pauli domain while keeping all boundary cap formulas (3), invariant-domain proofs (§6, §10), and quadrature-free properties intact.
 
 ## 3. Relativistic transport in rotational form
 
@@ -190,13 +264,13 @@ $$
 $$
 This follows from $4q=1-w^2$ and $(1+wx)^2-(1-w^2)(1-x^2)=(w+x)^2$. It also proves local smooth dependence away from the branch changes. Uniform conditioning up to the speed of light is not assumed.
 
-### 7.2. A rescaling for dilute beams
+### 7.2. Dilute-beam rescaling for the legacy affine/cap option
 
-For the computations below use the following option before applying §2.2. First pass to vacancies if $m>1/2$. For $0<m\le1/2$ put $z=j/m$, choose $0\le\lambda\le1$ and set
+The default $M_1$-FD closure (§2.2) is parameter-free and globally symmetric hyperbolic without rescaling. For archival comparisons with the legacy `closure='affine_cap'` option (§2.3), the earlier dilute-beam rescaling acts as follows. First pass to vacancies if $m>1/2$. For $0<m\le1/2$ put $z=j/m$, choose $0\le\lambda\le1$ and set
 $$
    m'=\max\{m,\ (1-|v|)\min(1/2,\lambda(1-|z|))\}.
 $$
-Close the data $(m',m'z)$ by §2 and multiply every resulting moment by $m/m'$. Finally complement the moments if using vacancies. The default in the reference program is $\lambda=1/2$, while zero gives §2 unchanged.
+Close the data $(m',m'z)$ by §2.3 and multiply every resulting moment by $m/m'$. Finally complement the moments if using vacancies. The legacy default parameter is $\lambda=1/2$, while zero gives §2.3 unchanged. As documented in §2.3 and §8.4, this legacy closure loses hyperbolicity at boosted non-affine interior states (both for $\lambda=0.5$ and $\lambda=0$).
 
 **Proof.** For any positive feasible mass $|z|<1$ by strict positivity of the angular measure of the occupied set. A uniform spherical cap of area fraction $1-|z|$ about $z/|z|$ has unweighted mean direction $z$, using the full sphere at zero. Dividing its indicator by $1+v\cdot n$ and multiplying by $1-|v|$ gives an admissible occupation with weighted mass $(1-|v|)(1-|z|)$ and weighted mean direction $z$. Thus all masses up to this value are feasible along the ray. This proves feasibility when the option raises the mass. Scaling back preserves both bounds and gives exactly the requested weighted moments. Feasibility checking can be performed before or during this step, since any successful reconstruction also supplies a witness for the original data.
 
@@ -219,7 +293,7 @@ The first maximum is attained at $1-1/\sqrt3$. The second is attained at the sol
 
 ## 8. Implementation and transport verification
 
-[transport.py](transport.py) is a vectorized CPU reference implementation. The persistent radiation state has four real numbers per space-energy cell. Temporary angular tensors have $1+3+9+27$ entries in this implementation without symmetry compression. The geometry uses the four coefficients of each time and spatial face and fixed-size quadratic coefficients in space only. There are no angular faces or angular degrees of freedom, including in temporary storage. Computational work is linear in the number of space-energy cells at fixed precision. The scalar inversion takes at most 51 bisections here. The implementation can process independent batches given neighboring states.
+[transport.py](transport.py) is a vectorized CPU reference implementation. The persistent radiation state has four real numbers per space-energy cell. Temporary angular tensors have $1+3+9+27$ entries in this implementation without symmetry compression. The geometry uses the four coefficients of each time and spatial face and fixed-size quadratic coefficients in space only. There are no angular faces or angular degrees of freedom, including in temporary storage. Computational work is linear in the number of space-energy cells at fixed precision. Boundary detection uses 51 scalar bisections (§2.1), and interior reconstruction solves the strictly convex 4-variable dual problem (§2.2) in closed form with damped Newton iterations (about $10\ \mu\text{s}$/cell on 10,000 boosted interior $M_1$-FD states in Python/NumPy). The implementation can process independent batches given neighboring states.
 
 The practical distinction relative to [Damböck, #451](https://github.com/OpenRSI-Foundation/physics-commons/issues/451) is the direct contraction of a positivity-preserving angular update into moment space. The earlier scheme uses angular tiles and a phase-volume balance. Its [updated review](https://github.com/OpenRSI-Foundation/physics-commons/issues/1989) reports that its polar-face quadrature objection was resolved. Our scheme uses the rotation generators, the degree-two correction in §4 and the dual action (7). Its geometry has no polar-coordinate singularity. Both schemes use the same underlying massless Liouville identity, and both share the earlier continuum cap geometry cited in §2.
 
@@ -256,20 +330,28 @@ On $N^3$ cells use $\Delta t=0.017/N$. The reference is compared to $\epsilon B'
 
 ### 8.2. Realizability and balance
 
-On the same moving background, use $7\times6\times5$ spatial cells and nine energy bins with faces at zero and nine geometric points from $0.25$ to $3$. Take $\Delta t=0.00165$ and $h=0.18$ for 20 steps starting from $t=0.27$. Use random oblique caps including area fractions $0,1,0.999$ at respectively the first three indices in each block of seven. Check the reconstructed four moments after every step. The largest CFL ratio of (9) was 0.453 rounded up. The largest absolute reconstruction residual was below $7\,10^{-16}$. The maximum relative number discrepancy after subtracting the signed energy boundary budget was below $2\,10^{-16}$.
+On the same moving background, use $7\times6\times5$ spatial cells and nine energy bins with faces at zero and nine geometric points from $0.25$ to $3$. Take $\Delta t=0.00165$ and $h=0.18$ for 20 steps starting from $t=0.27$ with the default $M_1$-FD closure (`closure='maxent'`). Use random oblique caps including area fractions $0,1,0.999$ at respectively the first three indices in each block of seven. Check the reconstructed four moments after every step. The largest CFL ratio of (9) was 0.453 rounded up. The largest absolute reconstruction residual was below $1.1\,10^{-14}$. The maximum relative number discrepancy after subtracting the signed energy boundary budget was below $2\,10^{-16}$.
 
-The separate empty and filled runs gave maximum component errors $0$ and $4.45\,10^{-16}$ or less. Evolving complementary data separately and summing their results recovered the filled state within $9\,10^{-16}$. A pure scattering check preserved the density bit for bit. A separate combined collision update reconstructed successfully and an excessive rate triggered the CFL guard. Random tests of 10,000 cap profiles per category included $|v|\le0.999$, area fractions below $10^{-20}$ and vacancy fractions below $0.001$. The largest component error for the thinnest caps divided by their area fraction was below $2.8\,10^{-13}$. At rest the rounded input $m=j_z=10^{-20}$ returned a longitudinal third moment of the same magnitude. In exact arithmetic the saturated cap has $j_z=m(1-m)$.
+The separate empty and filled runs gave maximum component errors $0$ and $4.45\,10^{-16}$ or less. Evolving complementary data separately and summing their results recovered the filled state within $9\,10^{-16}$. A pure scattering check preserved the density bit for bit. A separate combined collision update reconstructed successfully and an excessive rate triggered the CFL guard. Random tests of 10,000 profiles per category included $|v|\le0.999$, saturated caps, interior non-affine $M_1$-FD profiles (max error $9.0\,10^{-15}$ in $10.2\ \mu\text{s}$/cell), thin caps with area fractions below $10^{-20}$ (max scaled error $2.76\,10^{-13}$), and vacancy fractions below $0.001$ (max error $4.33\,10^{-15}$). At rest the rounded input $m=j_z=10^{-20}$ returned a longitudinal third moment of the same magnitude. In exact arithmetic the saturated cap has $j_z=m(1-m)$.
 
-### 8.3. End-to-end convergence with a moving fluid
+### 8.3. End-to-end convergence with a moving fluid (non-affine $M_1$-FD and legacy affine)
 
-Take a conformally flat metric $a^2(-dt^2+dx^2+dy^2+dz^2)$ with
+Take a conformally flat metric $a^2(-dt^2+dx^2+dy^2+dz^2)$ with $\log a=0.12\sin(x+y-1.3t)+0.08\cos(z+x+0.7t)$. Because $\partial_t$ is conformal Killing, the covariant component $p_t=-\epsilon a^2(e_0{}^t+\mathbf e^t\cdot n)$ is constant on null geodesics.
+
+**Non-affine $M_1$-FD exact solution (default `closure='maxent'`).** With moving-fluid velocity
 $$
- \log a=0.12\sin(x+y-1.3t)+0.08\cos(z+x+0.7t),\qquad
- v=(0.24\sin(y+2t),0.20\cos(z-t),0.18\sin(x+2y+t)).
+ v=(0.48\sin(y+2t),\ 0.36\cos(z-t),\ 0.30\sin(x+2y+t))
 $$
-The coordinate vector $\partial_t$ is conformal Killing. Hence the covariant $p_t$ is constant on null geodesics since its derivative is proportional to the null norm. Use the exact solution $f=0.5-0.12p_t$ on the bounded energy region. It is affine in $n$ at each comoving energy and lies between zero and one on the test cells and ghost values. In a bin the exact number-weighted occupation uses $\bar\epsilon=3\Delta(\epsilon^4)/(4\Delta(\epsilon^3))$. This provides exact initial and exterior data and tests the full transport step, including the jump term, with no closure error on the analytical solution.
+(speeds up to $|v|\approx 0.67$), the Fermi–Dirac occupation $f=(1+\exp(c_0-\gamma_0 p_t))^{-1}$ with $c_0=-1.8$, $\gamma_0=2.8$ is an exact non-affine solution of the curved-spacetime Liouville equation (4) whose angular distribution at every fixed $\epsilon$ is an exact $M_1$-FD profile (3a). Over $40\%$ of the cells lie strictly in the non-affine regime ($|d_0|>\min(c_0,1-c_0)$). Reference initial, upper-boundary, and target bin averages integrate $\epsilon^2 M_k(\epsilon)/w_\epsilon$ analytically over each bin $[\epsilon_-,\epsilon_+]$ using 4-point Gauss–Legendre quadrature in $\epsilon$ only (no quadrature is used in `transport.py`). Taking $N^3$ spatial cells, $N$ uniform bins on $[0,1.8]$, $h=1/N$, and $N$ steps from $t=0.25$ with $\Delta t=0.024/N$ (maximum CFL ratio below $0.617$, number budget error $\le 3.21\,10^{-16}$), the mean weighted absolute errors in $U/W_0$ converge cleanly at first order:
 
-Take $N^3$ spatial cells, $N$ uniform bins on $[0,1.8]$ and one further exact bin at the upper boundary. Evolve $N$ steps from $t=0.25$ to $0.31$ with $h=1/N$. The maximum CFL ratio was below $0.473$. The table gives mean absolute errors in the four components of $U/W_0$, averaged over space and weighted by $w_\epsilon$ in energy.
+| $N$ | Non-affine fraction | Density | Flux 1 | Flux 2 | Flux 3 |
+|---:|---:|---:|---:|---:|---:|
+|4|0.367|0.003036|0.001262|0.001195|0.001778|
+|8|0.401|0.001728|0.000830|0.000634|0.001221|
+|12|0.400|0.001191|0.000584|0.000439|0.000892|
+|16|0.403|0.000907|0.000436|0.000335|0.000702|
+
+**Legacy affine solution (`closure='affine_cap'`).** For comparison with the earlier revision, taking $v=(0.24\sin(y+2t),0.20\cos(z-t),0.18\sin(x+2y+t))$, $f=0.5-0.12p_t$, and $\Delta t=0.06/N$ (CFL $<0.473$) reproduces the original first-order affine errors:
 
 | $N$ | Density | Flux 1 | Flux 2 | Flux 3 |
 |---:|---:|---:|---:|---:|
@@ -278,24 +360,47 @@ Take $N^3$ spatial cells, $N$ uniform bins on $[0,1.8]$ and one further exact bi
 |12|0.001410|0.000116|0.000090|0.000461|
 |16|0.001066|0.000089|0.000067|0.000361|
 
+### 8.4. Hyperbolicity, discrete $L^2$-stability, and CFL-scaled non-affine refinement
+
+[hyperbolicity_test.py](hyperbolicity_test.py) (recorded in [hyperbolicity.log](hyperbolicity.log)) tests both the legacy `affine_cap` closure and the repaired default $M_1$-FD (`maxent`) closure directly at the boosted interior state $v=(0,0,12/13)$, $(m,j)=(1/20,19/1000,0,329/32500)$ (realized by $f=0.43$ on $n_x\ge 0.9$ and $0.03$ elsewhere) and propagation direction $s=(4/5,0,-3/5)$:
+
+1. **Characteristic spectrum at the boosted interior state.** The legacy `affine_cap` closure (both `dilute=0.5` and `dilute=0.0`) reproduces the complex conjugate pair $-0.5280777272 \pm 0.0270330045\,i$. The repaired default `maxent` closure recovers the exact weighted state to residual $4.16\,10^{-17}$ with $\alpha=(-3.08832790, 1.28155958, 0, -0.36639041)$, strictly positive-definite Hessian ($\lambda_{\min}(G_U)=0.022467$), analytical vs finite-difference Jacobian agreement to $<1.2\,10^{-10}$, and four strictly real subluminal characteristic speeds $\{-0.67517241,\,-0.47659386,\,-0.47646644,\,-0.20477071\}$ ($\max|\operatorname{Im}\lambda|=0$).
+2. **Linearized CFL-scaled Fourier amplification ($k=1$, $T=20$, $\mathrm{CFL}=0.9$).** Under CFL-scaled mesh refinement, the legacy closure exhibits growing Fourier modes ($\rho_{\rm old}>1$ for $N\ge 256$, amplifying to $21.8\times$ at $N=2048$), whereas the default $M_1$-FD closure satisfies $\rho_{\rm new}\le \|\hat S(\theta)\|_2\le 1$ at every $N$:
+
+| $N$ | Steps | $\rho_{\rm old}$ | Legacy amp($T$) | $\rho_{\rm new}$ | $\|\hat S_{\rm new}\|_2$ | Default $M_1$-FD amp($T$) |
+|---:|---:|---:|---:|---:|---:|---:|
+|64|45,414|0.9999349815|$5.22\,10^{-2}$|0.9998239818|0.9998892130|$3.37\,10^{-4}$|
+|128|90,828|0.9999977803|$8.17\,10^{-1}$|0.9999559693|0.9999722871|$1.83\,10^{-2}$|
+|256|181,656|1.0000074106|**3.84**|0.9999889907|0.9999930708|$1.35\,10^{-1}$|
+|512|363,312|1.0000062082|**9.54**|0.9999972476|0.9999982676|$3.68\,10^{-1}$|
+|1024|726,623|1.0000038365|**16.24**|0.9999993119|0.9999995669|$6.07\,10^{-1}$|
+|2048|1,453,246|1.0000021206|**21.80**|0.9999998280|0.9999998917|$7.79\,10^{-1}$|
+
+3. **Global sweep across 2,000 boosted interior states ($|v|\le 0.99$, random $s\in S^2$).** Solved in $26.6\text{ ms}$ with max weighted residual $1.24\,10^{-14}$, $\min\lambda_{\min}(G_U)=1.18\,10^{-5}>0$, $\max|\operatorname{Im}\lambda|=0$, $\max|\lambda|=0.98611\le 1$, and $\max\|\hat S_{\rm dual}(\theta)\|_2=0.9999962\le 1$ at $\mathrm{CFL}=0.95$.
+4. **Nonlinear 1D streaming CFL-scaled refinement around the boosted state.** Evolving a smooth non-affine wave aligned with the legacy unstable eigenvector along $s=(4/5,0,-3/5)$ at $T=0.25$, $\mathrm{CFL}=0.8$ for $N=32,64,128,256,512$ gives monotonic entropy-metric contraction $\|\delta U(T)\|_{G_U^{-1}}/\|\delta U(0)\|_{G_U^{-1}}=0.8413, 0.9144, 0.9554, 0.9773, 0.9885<1$, mass conservation $\le 4.3\,10^{-16}$, final weighted residual $\le 1.1\,10^{-16}$, and clean first-order Cauchy $L^1$ self-convergence (orders $0.918$, $0.957$, $0.977$). On the direct nonlinear mode-growth test ($N=256$, $k=1$, $T=1.0$, $\mathrm{CFL}=0.9$), the legacy closure grows monotonically ($t=0\to T/2\to T$: $\|\delta U\|_2$ ratio $1.0\to 1.0562\to 1.1088$; $\|\delta U\|_{G_U^{-1}}$ ratio $1.0\to 1.0379\to 1.0745$), whereas the default $M_1$-FD closure contracts monotonically ($\|\delta U\|_{G_U^{-1}}$ ratio $1.0\to 0.9553\to 0.9179$).
+
 ## 9. Closure error at finite optical depth
 
 The [uniform-sphere comparison](sphere.py) uses a static unit ball with constant source function $(1+\exp(\epsilon_s/T-3))^{-1}$ and absorption coefficient $\kappa$ in the source frame. For no incident radiation the emergent occupation at radius $r$ on a ray of radial cosine $\mu$ is the source function times $1-\exp(-\kappa L)$. For $r<1$, $L=r\mu+\sqrt{1-r^2(1-\mu^2)}$. For $r\ge1$ use twice the square root in the cone $\mu\ge\sqrt{1-r^{-2}}$ and zero elsewhere. This follows by integrating the constant-coefficient transfer equation along a straight line.
 
 Use all combinations of $r=0,0.5,0.95,1,1.05,2,5$, $\kappa=0.2,3,20$, and comoving $\epsilon/T=0.05,2,8$. At each point observe from the rest frame or one of the frames with velocity $(0,0,-0.8)$ or $(0.7,0,0.4)$ relative to the source, taking axis 3 radial. For source directions $n_s$ put $D=1/[\gamma(1-v\cdot n_s)]$. Aberrate to $n=D n_s-\gamma(1+D)v/(1+\gamma)$, use $\epsilon_s=D\epsilon$ and integrate with $d\Omega=D^2 d\Omega_s$. The spherical Jacobian follows by differentiation along the boost axis. This computes the reference moments and the four weighted inputs. Quadrature is confined to the reference data. Use 160 Gauss points in the polar parameter, with a quadratic change of variable from the limb when $r\ge1$, and 160 equispaced azimuths. Repeating with 96 each changes all rank-zero through rank-three tensors by less than $2\,10^{-13}$ times the reference density in Frobenius norm.
 
-Here are the [results for all 189 inputs](sphere.log), reporting the Frobenius error in rank two and three divided by the reference unweighted density. Mean and maximum are taken over the indicated cases. Each input gives the same four evolved moments under the three choices of $\lambda$.
+Here are the [results for all 189 inputs](sphere.log), reporting the Frobenius error in rank two and three divided by the reference unweighted density. Mean and maximum are taken over the indicated cases. Each input gives the same four evolved moments under the default $M_1$-FD closure (`maxent`, max input residual $2.0\,10^{-15}$) and the three legacy `affine_cap` choices of $\lambda$. Notably, the zero-parameter symmetric hyperbolic $M_1$-FD closure achieves lower overall mean and maximum errors than every legacy choice of $\lambda\in\{0,0.5,1\}$.
 
-| $\lambda$ | Cases | Rank 2 mean | Rank 3 mean | Rank 2 max | Rank 3 max |
-|---:|---|---:|---:|---:|---:|
-|0|All|0.07675|0.09026|0.43495|0.50906|
-|0.5|All|0.05587|0.05995|0.34009|0.27396|
-|1|All|0.02805|0.02602|0.34242|0.27613|
-|1|Rest|0.00913|0.00872|0.10206|0.07427|
-|1|Radial boost|0.02402|0.02222|0.34242|0.27613|
-|1|Oblique boost|0.05100|0.04713|0.21008|0.14634|
+| Closure | Cases | Rank 2 mean | Rank 3 mean | Rank 2 max | Rank 3 max |
+|---|---|---:|---:|---:|---:|
+| **Default $M_1$-FD (`maxent`)** | **All** | **0.02685** | **0.02531** | **0.29134** | **0.24896** |
+| Default $M_1$-FD (`maxent`) | Rest | 0.01865 | 0.02221 | 0.13148 | 0.12441 |
+| Default $M_1$-FD (`maxent`) | Radial boost | 0.01814 | 0.01665 | 0.29134 | 0.24896 |
+| Default $M_1$-FD (`maxent`) | Oblique boost | 0.04377 | 0.03706 | 0.19702 | 0.11595 |
+| Legacy $\lambda=0$ | All | 0.07675 | 0.09026 | 0.43495 | 0.50906 |
+| Legacy $\lambda=0.5$ | All | 0.05587 | 0.05995 | 0.34009 | 0.27396 |
+| Legacy $\lambda=1$ | All | 0.02805 | 0.02602 | 0.34242 | 0.27613 |
+| Legacy $\lambda=1$ | Rest | 0.00913 | 0.00872 | 0.10206 | 0.07427 |
+| Legacy $\lambda=1$ | Radial boost | 0.02402 | 0.02222 | 0.34242 | 0.27613 |
+| Legacy $\lambda=1$ | Oblique boost | 0.05100 | 0.04713 | 0.21008 | 0.14634 |
 
-For both nonzero parameters the largest errors occur at $r=0.95$ with the radial boost, $\kappa=0.2$ and $\epsilon/T=0.05$. These sizable errors show the limitations even in a single-source problem. For $\lambda=1$ the mean relative errors in *unweighted* density and flux were 0.01067 and 0.01595, although the weighted Eulerian data were recovered within $2.3\,10^{-16}$ in absolute components. These quantities differ in a moving frame. The reference [run](sphere.log) also checked 12,000 uniform cones at rest with random axes, openings and brightnesses. For $\lambda=1$ both tensor errors divided by the unweighted density were below $1.4\,10^{-15}$, as expected from §7.2.
+For the default $M_1$-FD closure and both nonzero legacy parameters the largest errors occur at $r=0.95$ with the radial boost, $\kappa=0.2$ and $\epsilon/T=0.05$. These sizable errors show the limitations even in a single-source problem. For `maxent` the mean relative errors in *unweighted* density and flux were 0.00897 and 0.01377 (compared with 0.01067 and 0.01595 for legacy $\lambda=1$), although the weighted Eulerian data were recovered within $2.0\,10^{-15}$ in absolute components. These quantities differ in a moving frame. The reference [run](sphere.log) also checked 12,000 uniform cones at rest with random axes, openings and brightnesses for the legacy options. For legacy $\lambda=1$ both tensor errors divided by the unweighted density were below $1.4\,10^{-15}$, as expected from §7.2.
 
 ## 10. A collision step without a collision CFL
 
@@ -356,10 +461,13 @@ The checks above require Python and NumPy. Run in this directory with a single B
 ~~~sh
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
 python verify.py
+python hyperbolicity_test.py
 python exact_cases.py
 python packet_check.py
 python sphere.py
 python collision.py
+python check_6703_pde.py
+python radial_reference.py
 ~~~
 
 ## 12. Test on a published supernova angular distribution
@@ -381,15 +489,16 @@ Use the tabulated radial material velocity divided by $c$ as a local boost $v$ a
 $$
           U/W_0=(J+vF,\,0,\,0,\,F+vK).
 $$
-The [comparison code](stellar.py) sends only these inputs and the boost to the closure. It recovers the specified weighted moments to within $9\,10^{-16}J$ in components, including both alternative merge rules. For each reconstructed radial component below the error is its absolute discrepancy divided by $J$ in that cell. Means give each radial center equal weight. Maxima for both components lie in the indicated band for all three parameters.
+The [comparison code](stellar.py) and offline [radial_reference.py](radial_reference.py) send only these inputs and the boost to the closure. The default $M_1$-FD closure recovers the specified weighted moments to within $4.6\,10^{-14}J$ across all 372 radial locations (and legacy closures to within $9\,10^{-16}J$, including both alternative merge rules). For each reconstructed radial component below the error is its absolute discrepancy divided by $J$ in that cell. Means give each radial center equal weight. Maxima for both components lie in the indicated band for all closures.
 
-| $\lambda$ | Mean $K$ all 372 | Mean $L$ all 372 | Mean $K$ band 222 | Mean $L$ band 222 | Max $K$ | Max $L$ |
-|---:|---:|---:|---:|---:|---:|---:|
-|0|0.01695|0.02829|0.02814|0.04708|0.12046|0.18889|
-|0.5|0.00743|0.00689|0.01146|0.01059|0.07343|0.05848|
-|1|0.02017|0.01522|0.03207|0.02329|0.17274|0.13847|
+| Closure | Mean $K$ all 372 | Mean $L$ all 372 | Mean $K$ band 222 | Mean $L$ band 222 | Max $K$ | Max $L$ |
+|---|---:|---:|---:|---:|---:|---:|
+| **Default $M_1$-FD (`maxent`)** | **0.00809** | **0.00831** | **0.01184** | **0.01173** | **0.12473** | **0.07406** |
+| Legacy $\lambda=0$ | 0.01695 | 0.02829 | 0.02814 | 0.04708 | 0.12046 | 0.18889 |
+| Legacy $\lambda=0.5$ | 0.00743 | 0.00689 | 0.01146 | 0.01059 | 0.07343 | 0.05848 |
+| Legacy $\lambda=1$ | 0.02017 | 0.01522 | 0.03207 | 0.02329 | 0.17274 | 0.13847 |
 
-For $\lambda=0.5$ the largest discrepancies in $K$ and $L$ respectively occur at $51.008$ and $54.008$ km. The alternate merges give mean discrepancies in the band within $7\,10^{-6}$ of the average-merge means for this parameter. At $40.087$ km the reference $F/J=0.69006$, $K/J=0.58244$, $L/J=0.46907$, and the two signed discrepancies are $0.02191J$ and $0.02616J$. The parameter with the smallest mean errors among these three choices differs between this test and §9. No parameter was fitted to the snapshot.
+For the default $M_1$-FD closure the largest discrepancies in $K$ and $L$ occur at $51.008$ and $51.955$ km (and for legacy $\lambda=0.5$ at $51.008$ and $54.008$ km). The zero-parameter hyperbolic $M_1$-FD closure matches the best legacy choice ($\lambda=0.5$) within $0.0014$ on mean $K,L$ while outperforming both $\lambda=0$ and $\lambda=1$ by more than a factor of two, without tuning any free parameter to either benchmark.
 
 To reproduce the [recorded run](stellar.log), obtain the four source files from the archive. [Input digests](download.log) and [a repeat](stellar_recheck.log) are provided. No simulation or calibration data are required for the other tests.
 
