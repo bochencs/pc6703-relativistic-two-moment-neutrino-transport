@@ -1,5 +1,5 @@
-2026-12-21T02:36:45.857688+00:00 2.0.2
-=== 1. Referee interior state characteristic & Fourier analysis === 2026-12-21T02:36:45.857860+00:00
+2026-12-21T05:39:51.046872+00:00 2.0.2
+=== 1. Referee interior state characteristic & Fourier analysis === 2026-12-21T05:39:51.047075+00:00
 Legacy affine_cap (dilute=0.5): complex pair = -0.5280777272 +/- 0.0270330045 i
 Legacy affine_cap (dilute=0.0): complex pair = -0.5280777272 +/- 0.0270330045 i
 Repaired maxent (M1-FD): alpha = [-3.0883279   1.28155958  0.         -0.36639041], res = 4.16e-17, min eig(G_U) = 0.022467
@@ -14,15 +14,15 @@ Linearized Lax-Friedrichs Fourier amplification (CFL=0.9, T=20.0, k=1):
   1024   726623   1.0000038365   1.624323e+01   0.9999993119   0.9999995669   6.065309e-01
   2048  1453246   1.0000021206   2.179704e+01   0.9999998280   0.9999998917   7.788005e-01
 
-=== 2. Global hyperbolicity & discrete L2-stability sweep (2,000 boosted states) === 2026-12-21T02:36:45.893951+00:00
-2,000 boosted interior states (|v|<=0.99) solved in 26.6 ms:
+=== 2. Global hyperbolicity & discrete L2-stability sweep (2,000 boosted states) === 2026-12-21T05:39:51.084565+00:00
+2,000 boosted interior states (|v|<=0.99) solved in 25.0 ms:
   max weighted residual = 1.243e-14
   min eig(D_alpha U)    = 1.178e-05 (> 0)
   max |imag(eig)|       = 0.000e+00
   max |characteristic|  = 0.98611025 (<= 1)
   max ||S_dual(th)||_2  = 0.999996221219 (<= 1 at CFL=0.95)
 
-=== 3. Nonlinear 1D streaming CFL-scaled refinement around referee state === 2026-12-21T02:36:46.155483+00:00
+=== 3. Nonlinear 1D streaming CFL-scaled refinement around referee state === 2026-12-21T05:39:51.336229+00:00
 Smooth non-affine wave around referee state (T=0.25, CFL=0.8):
   N= 32 (steps=  319): ||dU(T)||_GU / ||dU(0)||_GU = 0.841319, mass err = 2.14e-16, end res = 6.94e-17
   N= 64 (steps=  639): ||dU(T)||_GU / ||dU(0)||_GU = 0.914371, mass err = 0.00e+00, end res = 1.04e-16
@@ -38,5 +38,10 @@ Cauchy L1 self-convergence under CFL-scaled refinement (maxent):
 
 Nonlinear mode-growth test at referee state (N=256, k=1, T=1.0, CFL=0.9):
   OLD affine_cap (8.7s): ||dU||_2 ratio 1.0 -> 1.056219 -> 1.108766; ||dU||_GU ratio 1.0 -> 1.037873 -> 1.074528 (GROWING > 1)
-  NEW maxent     (38.7s): ||dU||_GU ratio 1.0 -> 0.955273 -> 0.917928 (MONOTONICALLY CONTRACTIVE < 1)
-PASS 2026-12-21T02:38:23.938829+00:00
+  NEW maxent     (38.3s): ||dU||_GU ratio 1.0 -> 0.955273 -> 0.917928 (MONOTONICALLY CONTRACTIVE < 1)
+
+=== 4. General-coordinate speed bound & frozen-metric scope checks === 2026-12-21T05:41:29.241311+00:00
+  Lapse=2 rest f=1/2: eigs = [-1.15470054  0.          0.          1.15470054], coord null cone = [-2.0, 2.0]
+  3D frozen-coeff spatial streaming (CFL=0.95, 200 wavevectors): max ||S(theta)||_2 = 0.997651943893
+  Rotating tetrad (W=1, C_z=1, f=logistic(10 n_x), h=0.1, dt=0.03, CFL=0.4807): frozen G_U^-1 amp(j_y) = 1.005125, ||S_rot||_2 = 1.054092 (Pauli realizable)
+PASS 2026-12-21T05:41:29.277301+00:00

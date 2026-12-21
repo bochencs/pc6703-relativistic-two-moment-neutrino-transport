@@ -273,9 +273,10 @@ def _fd_eval_res_only(alpha,v,m_tgt,j_tgt):
 def reconstruct_maxent(U,W,atol=2e-13,return_alpha=False):
     """Weighted Fermi-Dirac maximum-entropy (M1-FD) closure.
     Maximizes -<W(n)(f ln f + (1-f) ln(1-f))> subject to <W(n) l f> = U.
-    Globally symmetric hyperbolic with real subluminal characteristic speeds
-    on the entire interior of the Pauli moment domain, converging continuously
-    to the exact weighted cap on the boundary. Zero angular grid/quadrature.
+    Globally symmetric hyperbolic with real characteristic coordinate speeds
+    within [min_n(A^s/W), max_n(A^s/W)] (and [-1, 1] in a physical orthonormal
+    frame) on the entire interior of the Pauli moment domain, converging
+    continuously to the exact weighted cap on the boundary. Zero angular grid/quadrature.
     """
     shape=U.shape[:-1]
     w=np.broadcast_to(W,U.shape).reshape(-1,4)

@@ -327,9 +327,99 @@ def test_nonlinear_cfl_refinement():
     assert e_new_end < e_new_mid < e0
 
 
+def test_coordinate_speeds_and_scope():
+    print("\n=== 4. General-coordinate speed bound & frozen-metric scope checks ===", now())
+    # (a) General coordinate chart ds^2 = -4 dt^2 + dx^2 + dy^2 + dz^2 (lapse alpha=2),
+    # rest fluid, f=1/2: coordinate null velocity A^s/W spans [-2, 2], characteristic speeds +/- 2/sqrt(3).
+    e_lapse2 = frame(np.array(2.0), np.zeros(3), np.ones(3), np.zeros(3))
+    W_l2 = tr.coeff(e_lapse2, 0)
+    Ax_l2 = tr.coeff(e_lapse2, 1)
+    alp_half = np.array([0.0, 0.0, 0.0, 0.0])  # f = 1/2
+    _, _, _, J_l2 = tr.maxent_jacobians(alp_half, W_l2, Ax_l2)
+    eigs_l2 = np.sort(np.linalg.eigvals(J_l2).real)
+    # Exact coordinate null-cone bounds min_n(Ax/W), max_n(Ax/W):
+    # Here W = (1,0,0,0), Ax = (0,2,0,0) => Ax/W = 2 n_x in [-2, 2]
+    lo_c = (Ax_l2[0] - tr.norm(Ax_l2[1:])) / W_l2[0]
+    hi_c = (Ax_l2[0] + tr.norm(Ax_l2[1:])) / W_l2[0]
+    expected = np.array([-2.0 / np.sqrt(3.0), 0.0, 0.0, 2.0 / np.sqrt(3.0)])
+    print(f"  Lapse=2 rest f=1/2: eigs = {np.round(eigs_l2, 8)}, coord null cone = [{lo_c:.1f}, {hi_c:.1f}]")
+    assert vmax(eigs_l2 - expected) < 1e-14
+    assert np.all((eigs_l2 >= lo_c - 1e-14) & (eigs_l2 <= hi_c + 1e-14))
+
+    # (b) 3D constant-state, frozen-coefficient spatial streaming contraction ||S(theta)||_2 <= 1
+    v, _, _, e_ref, W_ref, _, _, U0 = exact_referee_setup()
+    _, alp0 = tr.reconstruct_maxent(U0, W_ref, return_alpha=True)
+    A_xyz = [tr.coeff(e_ref, j) for j in (1, 2, 3)]
+    a_xyz = [abs(Aj[0]) + float(tr.norm(Aj[1:])) for Aj in A_xyz]
+    w_min = float(W_ref[0] - tr.norm(W_ref[1:]))
+    # Spatial CFL sum_j 2*nu_j*a_j = 0.95 * w_min
+    nu_3d = 0.95 * w_min / (2.0 * sum(a_xyz))
+    G_U, _, G_1, _ = tr.maxent_jacobians(alp0, W_ref, A_xyz[0])
+    G_Aj = [tr.maxent_jacobians(alp0, W_ref, Aj)[1] for Aj in A_xyz]
+    vals_u, vecs_u = np.linalg.eigh(0.5 * (G_U + G_U.T))
+    inv_s = (vecs_u / np.sqrt(vals_u)) @ vecs_u.T
+    sym_1 = inv_s @ G_1 @ inv_s
+    sym_Aj = [inv_s @ g @ inv_s for g in G_Aj]
+    rng = np.random.default_rng(6703)
+    max_s3d = 0.0
+    for th in rng.uniform(0.0, 2.0 * np.pi, size=(200, 3)):
+        S3 = np.eye(4, dtype=complex)
+        for j in range(3):
+            S3 -= nu_3d * (1j * np.sin(th[j]) * sym_Aj[j] + a_xyz[j] * (1.0 - np.cos(th[j])) * sym_1)
+        max_s3d = max(max_s3d, float(np.linalg.norm(S3, 2)))
+    print(f"  3D frozen-coeff spatial streaming (CFL=0.95, 200 wavevectors): max ||S(theta)||_2 = {max_s3d:.12f}")
+    assert max_s3d <= 1.0 + 1e-12
+
+    # (c) Rotating flat-spacetime tetrad scope check: W=1, B=0, C_z=1, f=logistic(10 n_x),
+    # h=0.1, dt=0.03 on unit cells. Satisfies CFL (9) and Pauli realizability (§6), while
+    # amplifying a uniform transverse-flux perturbation in the frozen G_U^{-1} norm by ~1.005125.
+    W_rot = np.array([1.0, 0.0, 0.0, 0.0])
+    alp_rot = np.array([0.0, 10.0, 0.0, 0.0])
+    M_rot, _, _, _ = tr.fd_tensors(alp_rot)
+    U_rot = tr.weighted(W_rot, M_rot)
+    G_U_rot, _, _, _ = tr.maxent_jacobians(alp_rot, W_rot, np.array([0.0, 1.0, 0.0, 0.0]))
+    G_U_rot_inv = np.linalg.inv(G_U_rot)
+    h_rot = 0.1
+    dt_rot = 0.03
+    C_rot = [tr.Poly(np.array(0.0), np.zeros(3), np.zeros((3, 3))),
+             tr.Poly(np.array(0.0), np.zeros(3), np.zeros((3, 3))),
+             tr.Poly(np.array(1.0), np.zeros(3), np.zeros((3, 3)))]
+    rates_rot = tr.jump(C_rot, h_rot)
+    # Check CFL (9): 3 spatial axes with a=1, dx=1 => 6; angular => (1+h^2/4)/h = 10.025 => limit=16.025
+    cfl_rot = dt_rot * (6.0 + sum(float(a) for _, a in rates_rot) * (1.0 + 0.25 * h_rot * h_rot) / h_rot)
+    assert cfl_rot <= 1.0
+    # Uniform spatial state => spatial fluxes cancel identically; only angular jump L* acts:
+    def rot_step(U_in):
+        u_in = tr.reconstruct(U_in, W_rot, closure='maxent')
+        out = U_in.copy()
+        out[1:] += dt_rot * tr.angular(u_in, rates_rot, h_rot)
+        return out
+    # Linearized Jacobian of uniform-state update at U_rot
+    J_rot = np.zeros((4, 4))
+    eps_fd = 1e-7
+    for k in range(4):
+        dU = np.zeros(4); dU[k] = eps_fd
+        J_rot[:, k] = (rot_step(U_rot + dU) - rot_step(U_rot - dU)) / (2.0 * eps_fd)
+    # Operator norm in the frozen G_U^{-1} metric: ||G_U^{-1/2} J_rot G_U^{1/2}||_2
+    vr, Vr = np.linalg.eigh(G_U_rot)
+    sr = (Vr * np.sqrt(vr)) @ Vr.T
+    isr = (Vr / np.sqrt(vr)) @ Vr.T
+    rot_norm = float(np.linalg.norm(isr @ J_rot @ sr, 2))
+    # Also test uniform transverse-flux (j_y) perturbation directly
+    e_y = np.array([0.0, 0.0, 1.0, 0.0])
+    jy_ratio = float(np.sqrt((J_rot @ e_y) @ G_U_rot_inv @ (J_rot @ e_y)) / np.sqrt(e_y @ G_U_rot_inv @ e_y))
+    # Verify Pauli realizability after the step
+    U_after = rot_step(U_rot)
+    tr.reconstruct(U_after, W_rot, closure='maxent')
+    print(f"  Rotating tetrad (W=1, C_z=1, f=logistic(10 n_x), h=0.1, dt=0.03, CFL={cfl_rot:.4f}): "
+          f"frozen G_U^-1 amp(j_y) = {jy_ratio:.6f}, ||S_rot||_2 = {rot_norm:.6f} (Pauli realizable)")
+    assert abs(jy_ratio - 1.005125) < 5e-5
+
+
 if __name__ == '__main__':
     print(now(), np.__version__)
     test_referee_state()
     test_global_hyperbolicity_sweep()
     test_nonlinear_cfl_refinement()
+    test_coordinate_speeds_and_scope()
     print("PASS", now())
